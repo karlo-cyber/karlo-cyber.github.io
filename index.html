@@ -1,36 +1,235 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>My Website</title>
+  <title>Ultimate Cake Clicker 🍰</title>
+
   <style>
     body {
-      font-family: Arial;
+      font-family: Arial, sans-serif;
       text-align: center;
-      background: linear-gradient(135deg, #4facfe, #00f2fe);
-      color: white;
+      background: linear-gradient(135deg, #ffb6c1, #ffe4e1);
       margin: 0;
-      padding-top: 100px;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 40px;
+    }
+
+    #cake {
+      font-size: 120px;
+      cursor: pointer;
+      transition: transform 0.1s;
+      user-select: none;
+    }
+
+    #cake:active {
+      transform: scale(0.85);
+    }
+
+    .panel {
+      background: white;
+      padding: 15px;
+      margin: 10px;
+      border-radius: 12px;
+      display: inline-block;
+      min-width: 250px;
     }
 
     button {
-      padding: 15px 25px;
-      font-size: 18px;
+      padding: 10px 15px;
+      margin: 5px;
+      font-size: 16px;
+      border-radius: 8px;
       border: none;
-      border-radius: 10px;
       cursor: pointer;
     }
 
     button:hover {
-      background: black;
-      color: white;
+      background: #eee;
+    }
+
+    .floating {
+      position: absolute;
+      pointer-events: none;
+      font-weight: bold;
+      color: #ff4081;
+      animation: floatUp 1s forwards;
+    }
+
+    @keyframes floatUp {
+      0% {opacity:1; transform:translateY(0);}
+      100% {opacity:0; transform:translateY(-60px);}
     }
   </style>
 </head>
 
 <body>
-  <h1>Welcome to My Website 🚀</h1>
-  <p>I made this myself!</p>
 
-  <button onclick="alert('Hello!')">Click Me</button>
+<h1>🍰 Ultimate Cake Clicker</h1>
+<h2>Points: <span id="points">0</span></h2>
+<h3>Rebirths: <span id="rebirths">0</span></h3>
+
+<div id="cake">🍰</div>
+
+<div class="panel">
+  <h3>Upgrades</h3>
+  <button onclick="buyClick()">+1 Per Click (<span id="clickCost">10</span>)</button><br>
+  <button onclick="buyAuto()">Auto Clicker (<span id="autoCost">50</span>)</button>
+</div>
+
+<div class="panel">
+  <h3>Cake Skins</h3>
+  <button onclick="setSkin('🍰')">Classic</button>
+  <button onclick="setSkin('🎂')">Birthday</button>
+  <button onclick="setSkin('🧁')">Cupcake</button>
+  <button onclick="setSkin('🍩')">Donut</button>
+</div>
+
+<div class="panel">
+  <h3>Rebirth</h3>
+  <button onclick="rebirth()">Rebirth (1M)</button>
+</div>
+
+<div class="panel">
+  <h3>Leaderboard</h3>
+  <div id="leaderboard"></div>
+</div>
+
+<audio id="clickSound" src="https://assets.mixkit.co/sfx/preview/mixkit-select-click-1109.mp3"></audio>
+
+<script>
+let points = 0;
+let perClick = 1;
+let auto = 0;
+let rebirths = 0;
+
+let clickCost = 10;
+let autoCost = 50;
+
+function format(num) {
+  if (num >= 1e9) return (num/1e9).toFixed(1) + "B";
+  if (num >= 1e6) return (num/1e6).toFixed(1) + "M";
+  if (num >= 1e3) return (num/1e3).toFixed(1) + "K";
+  return Math.floor(num);
+}
+
+function update() {
+  document.getElementById("points").textContent = format(points);
+  document.getElementById("rebirths").textContent = rebirths;
+  document.getElementById("clickCost").textContent = format(clickCost);
+  document.getElementById("autoCost").textContent = format(autoCost);
+}
+
+const cake = document.getElementById("cake");
+
+cake.onclick = (e) => {
+  let gain = perClick * (1 + rebirths);
+  points += gain;
+
+  playSound();
+  spawnText(e, "+" + format(gain));
+
+  update();
+  save();
+};
+
+function spawnText(e, text) {
+  let div = document.createElement("div");
+  div.className = "floating";
+  div.textContent = text;
+  div.style.left = e.pageX + "px";
+  div.style.top = e.pageY + "px";
+  document.body.appendChild(div);
+
+  setTimeout(() => div.remove(), 1000);
+}
+
+function playSound() {
+  document.getElementById("clickSound").currentTime = 0;
+  document.getElementById("clickSound").play();
+}
+
+function buyClick() {
+  if (points >= clickCost) {
+    points -= clickCost;
+    perClick++;
+    clickCost = Math.floor(clickCost * 1.5);
+  }
+  update();
+  save();
+}
+
+function buyAuto() {
+  if (points >= autoCost) {
+    points -= autoCost;
+    auto++;
+    autoCost = Math.floor(autoCost * 1.6);
+  }
+  update();
+  save();
+}
+
+function rebirth() {
+  if (points >= 1000000) {
+    rebirths++;
+    points = 0;
+    perClick = 1;
+    auto = 0;
+    clickCost = 10;
+    autoCost = 50;
+    saveLeaderboard();
+  }
+  update();
+  save();
+}
+
+function setSkin(skin) {
+  cake.textContent = skin;
+}
+
+setInterval(() => {
+  points += auto * (1 + rebirths);
+  update();
+}, 1000);
+
+function save() {
+  localStorage.setItem("cakeGame", JSON.stringify({
+    points, perClick, auto, rebirths, clickCost, autoCost
+  }));
+}
+
+function load() {
+  let data = JSON.parse(localStorage.getItem("cakeGame"));
+  if (data) {
+    points = data.points;
+    perClick = data.perClick;
+    auto = data.auto;
+    rebirths = data.rebirths;
+    clickCost = data.clickCost;
+    autoCost = data.autoCost;
+  }
+}
+
+function saveLeaderboard() {
+  let board = JSON.parse(localStorage.getItem("cakeBoard")) || [];
+  board.push(rebirths);
+  board.sort((a,b)=>b-a);
+  board = board.slice(0,5);
+  localStorage.setItem("cakeBoard", JSON.stringify(board));
+  showLeaderboard();
+}
+
+function showLeaderboard() {
+  let board = JSON.parse(localStorage.getItem("cakeBoard")) || [];
+  let html = board.map((b,i)=>`#${i+1}: ${b} rebirths`).join("<br>");
+  document.getElementById("leaderboard").innerHTML = html;
+}
+
+load();
+showLeaderboard();
+update();
+</script>
+
 </body>
 </html>
